@@ -165,16 +165,25 @@ D = sum(p(nz).*log(p(nz)*nbins));
 end
 
 
-function R = splitRhat(x)
+function R = splitRhat(x,rankNormalize)
 
 % Split Gelman-Rubin statistic for one parameter.
-% x = NxC matrix, one column per chain
+% x = NxC matrix, one column per chain 
+% rankNormalize - if true (default), use the rank-normalized version of
+% Vehtari et al. (2021), which is robust to heavy tails and to the bounded,
+% non-Gaussian marginals typical of uniform priors.
 % Values near 1 indicate convergence; Vehtari et al. recommend R<1.01
 
+if nargin<2, rankNormalize=true; end
 N = size(x,1);
 h = floor(N/2);
 y = [x(1:h,:),x(N-h+1:N,:)]; % split each chain into two halves
 
+if rankNormalize
+    S = numel(y);
+    z = norminv((tiedrank(y(:))-3/8)/(S+1/4));
+    y = reshape(z,size(y));
+end
 n = size(y,1);
 W = mean(var(y,0,1)); % within chain variance
 B = n*var(mean(y,1)); % between chain variance
